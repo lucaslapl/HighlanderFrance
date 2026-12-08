@@ -65,7 +65,9 @@ Route::get('/sitemap.xml', [PageController::class, 'sitemap']);
 Route::get('/dl/{token}', [DownloadController::class, 'show'])->where('token', '[a-f0-9]{32}');
 
 // ─── API JSON ────────────────────────────────────────────────────────────────
-Route::prefix('api')->group(function (): void {
+// Throttle 120 req/min par IP : les endpoints publics (recherche, stats,
+// live) ne doivent pas pouvoir être martelés.
+Route::prefix('api')->middleware('throttle:120,1')->group(function (): void {
     Route::get('/index-stats', [ApiController::class, 'indexStats']);
     Route::get('/logs', [ApiController::class, 'logs']);
     Route::get('/leaderboard', [ApiController::class, 'leaderboard']);
@@ -85,12 +87,13 @@ Route::prefix('api')->group(function (): void {
 
 // ─── Webhook serveurs de match (plugin SourceMod hlfr_match_log) ─────────────
 // Authentifiés par token partagé : exemptés de CSRF (cf. bootstrap/app.php).
-Route::post('/api/server/match-ended', [ServerHookController::class, 'matchEnded']);
-Route::post('/api/server/live-status', [ServerHookController::class, 'liveStatus']);
-Route::post('/api/server/etf2l-names', [ServerHookController::class, 'etf2lNames']);
+// Throttle 120 req/min par IP en complément du token + allowlist IP.
+Route::post('/api/server/match-ended', [ServerHookController::class, 'matchEnded'])->middleware('throttle:120,1');
+Route::post('/api/server/live-status', [ServerHookController::class, 'liveStatus'])->middleware('throttle:120,1');
+Route::post('/api/server/etf2l-names', [ServerHookController::class, 'etf2lNames'])->middleware('throttle:120,1');
 
 // ─── Webhook bot Discord (compteur de membres du serveur) ────────────────────
-Route::post('/api/discord/member-count', [ServerHookController::class, 'discordMemberCount']);
+Route::post('/api/discord/member-count', [ServerHookController::class, 'discordMemberCount'])->middleware('throttle:120,1');
 
 // ─── Match en direct ─────────────────────────────────────────────────────────
 Route::get('/live/{server}', [PageController::class, 'liveMatch']);
@@ -241,8 +244,10 @@ Route::middleware('admin')->prefix('admin')->group(function (): void {
 });
 
 // ─── Authentification Steam ──────────────────────────────────────────────────
-Route::get('/login', [AuthController::class, 'login']);
-Route::get('/auth/callback', [AuthController::class, 'callback']);
+// Throttle : /login 10 req/min (anti brute-force), le callback 30 req/min
+// (Steam y redirige une fois par connexion).
+Route::get('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
+Route::get('/auth/callback', [AuthController::class, 'callback'])->middleware('throttle:30,1');
 Route::post('/logout', [AuthController::class, 'logout']);
 
 // ─── Profils ─────────────────────────────────────────────────────────────────

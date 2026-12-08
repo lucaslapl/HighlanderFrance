@@ -169,7 +169,11 @@ return [
     |
     */
 
-    'secure' => env('SESSION_SECURE_COOKIE'),
+    // Sécurisé par défaut : en production (HTTPS) le cookie de session ne
+    // transite jamais en clair. Passer SESSION_SECURE_COOKIE=false en dev
+    // local sur un vhost HTTP non-localhost (les navigateurs acceptent les
+    // cookies Secure sur localhost / 127.0.0.1 même en HTTP).
+    'secure' => env('SESSION_SECURE_COOKIE', true),
 
     /*
     |--------------------------------------------------------------------------

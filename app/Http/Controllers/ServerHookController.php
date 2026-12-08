@@ -237,10 +237,13 @@ final class ServerHookController extends Controller
                 'details' => [$updateStats, $syncSteam, $generateJson, $indexStats],
             ]);
         } catch (\Throwable $e) {
+            // Le détail de l'exception reste dans les logs / le journal admin :
+            // la réponse au plugin reçoit un message générique (pas de fuite
+            // de chemins ou de détails internes).
             error_log('Webhook match ended : '.$e->getMessage());
             AdminLogger::log('webhook_match_ended', $logToken, 'FAILED ('.$e->getMessage().')');
 
-            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+            return response()->json(['success' => false, 'message' => 'Erreur interne lors de la mise à jour.'], 500);
         } finally {
             flock($lock, LOCK_UN);
             fclose($lock);

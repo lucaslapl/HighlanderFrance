@@ -34,9 +34,13 @@ final class AuthController extends Controller
 
             return redirect()->away($openid->GetAuthUrl());
         } catch (\Throwable $e) {
+            // Le détail de l'exception part dans les logs, pas dans la page :
+            // éviter toute fuite d'informations (chemins, URLs internes...).
+            error_log('Login OpenID Steam : '.$e->getMessage());
+
             return view('pages.auth-error', [
                 'title' => 'Erreur de connexion - '.config('app.name'),
-                'message' => 'Erreur : '.$e->getMessage(),
+                'message' => 'Une erreur est survenue lors de la connexion. Veuillez réessayer.',
             ]);
         }
     }
@@ -66,9 +70,13 @@ final class AuthController extends Controller
 
             $steamid64 = $openid->Validate();
         } catch (\Throwable $e) {
+            // Détail de l'exception dans les logs uniquement (pas de fuite
+            // d'informations dans la réponse affichée à l'utilisateur).
+            error_log('Callback OpenID Steam : '.$e->getMessage());
+
             return view('pages.auth-error', [
                 'title' => 'Erreur de connexion - '.config('app.name'),
-                'message' => 'La validation a échoué : '.$e->getMessage(),
+                'message' => 'La validation de la connexion a échoué. Veuillez réessayer.',
             ]);
         }
 
